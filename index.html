@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe Ultimate Progression (200 Levels)</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom font import */
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght=400;700&display=swap');
+        
+        /* Default CSS Variables (Rookie Tier) */
+        :root {
+            --theme-bg-body: #1a1a2e; /* Deep purple/blue background */
+            --theme-bg-board: #232946;
+            --theme-bg-cell: #3b4478;
+            --theme-bg-cell-hover: #4c5691;
+            --theme-color-title: #e94560; /* Pinkish red */
+            --theme-color-title-shadow: #16213e;
+            --theme-color-x: #f2a365; /* Orange/Gold */
+            --theme-color-o: #e94560; /* Pinkish Red */
+            --theme-color-highlight: #6574CD;
+            --theme-color-level: #f2a365;
+            --theme-color-progress: #e94560;
+            --theme-border-color: #3b4478;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--theme-bg-body); 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            transition: background-color 0.5s ease;
+        }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--theme-color-title); 
+            text-shadow: 2px 2px var(--theme-color-title-shadow);
+            transition: color 0.5s ease;
+        }
+        
+        .game-info-panel {
+            border-color: var(--theme-border-color);
+            background-color: var(--theme-bg-board);
+            transition: all 0.5s ease;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr); 
+            gap: 8px;
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 1 / 1; 
+            background: var(--theme-bg-board); 
+            padding: 8px;
+            border-radius: 15px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+            transition: background-color 0.5s ease;
+        }
+
+        .cell {
+            background-color: var(--theme-bg-cell); 
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 4rem; 
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            line-height: 1;
+            font-weight: 900;
+            color: white;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
+            user-select: none;
+            height: 100%; 
+        }
+        
+        .cell:hover:not([data-value="X"]):not([data-value="O"]) {
+            background-color: var(--theme-bg-cell-hover);
+            transform: scale(1.02);
+        }
+
+        .cell[data-value="X"] { color: var(--theme-color-x); } 
+        .cell[data-value="O"] { color: var(--theme-color-o); } 
+        
+        /* Dynamic Button styling using variables for gradient */
+        .btn-game {
+            background-image: linear-gradient(135deg, var(--theme-color-progress) 0%, var(--theme-color-x) 100%);
+            color: white;
+            font-weight: bold;
+            padding: 12px 24px;
+            border-radius: 9999px;
+            box-shadow: 0 4px 15px rgba(233, 69, 96, 0.5); /* Shadow remains pinkish red for visibility */
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-game:hover {
+            box-shadow: 0 6px 20px rgba(233, 69, 96, 0.7);
+            transform: translateY(-2px);
+        }
+
+        .btn-game:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 10px rgba(233, 69, 96, 0.5);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="gameContainer" class="max-w-md w-full flex flex-col items-center space-y-6 p-4">
+        
+        <h1 class="game-title text-4xl md:text-5xl text-center tracking-wider">
+            200-LEVEL CHALLENGE
+        </h1>
+        
+        <!-- Level and Series Status Display -->
+        <div class="w-full p-3 rounded-lg shadow-xl game-info-panel flex flex-col sm:flex-row justify-between items-center text-gray-300 space-y-3 sm:space-y-0">
+            <span class="text-lg font-semibold" style="color: var(--theme-color-level);">Level <span id="currentLevelDisplay">1</span> / 200</span>
+            
+            <!-- New Series Score Display -->
+            <div class="flex flex-col text-center">
+                <span class="text-xs font-medium uppercase tracking-widest">Series Score (First to 3 advances/stays)</span>
+                <span class="text-base font-semibold">
+                    You (X): <span id="seriesScore" class="font-extrabold text-xl" style="color: var(--theme-color-x);">0</span>
+                    <span class="mx-2 text-xl">|</span>
+                    AI (O): <span id="seriesLosses" class="font-extrabold text-xl" style="color: var(--theme-color-o);">0</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Game Status and Message Area -->
+        <div id="gameStatus" class="text-center text-xl font-bold text-white min-h-[30px]">
+            Click a cell to start playing as X!
+        </div>
+
+        <!-- Game Board Container -->
+        <div id="gameBoard" class="game-board">
+            <!-- Cells will be dynamically generated by JavaScript -->
+        </div>
+
+        <!-- Controls -->
+        <div class="flex flex-col space-y-4 w-full max-w-xs">
+            <button id="resetButton" class="btn-game">
+                Restart Progression (Level 1)
+            </button>
+        </div>
+        
+        <!-- Modal for showing win/loss message -->
+        <div id="modal" class="hidden fixed inset-0 bg-black bg-opacity-70 z-50 items-center justify-center p-4 transition-opacity duration-300">
+            <div class="bg-gray-800 p-8 rounded-xl shadow-2xl max-w-sm w-full text-center border-t-8 border-red-500 space-y-4">
+                <h3 id="modalTitle" class="text-3xl font-extrabold text-orange-400"></h3>
+                <p id="modalMessage" class="text-gray-300"></p>
+                <button id="closeModal" class="btn-game w-full">Continue / Try Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Game Setup and State ---
+        let board;
+        const humanPlayer = 'X';
+        const aiPlayer = 'O';
+        let gameActive = true;
+        let currentDifficulty; // Determined by currentLevel
+        
+        // Progression Constants and State
+        const MAX_LEVEL = 200; 
+        const WINS_NEEDED_FOR_SERIES = 3;
+
+        // Load state from local storage or set initial values
+        let currentLevel = localStorage.getItem('ttt_progression_level') ? parseInt(localStorage.getItem('ttt_progression_level')) : 1;
+        let winsThisLevel = localStorage.getItem('ttt_series_wins') ? parseInt(localStorage.getItem('ttt_series_wins')) : 0;
+        let lossesThisLevel = localStorage.getItem('ttt_series_losses') ? parseInt(localStorage.getItem('ttt_series_losses')) : 0;
+        
+        const rootElement = document.documentElement;
+        const boardElement = document.getElementById('gameBoard');
+        const statusElement = document.getElementById('gameStatus');
+        const resetButton = document.getElementById('resetButton');
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        const closeModalButton = document.getElementById('closeModal');
+        const currentLevelDisplay = document.getElementById('currentLevelDisplay');
+        const seriesScoreElement = document.getElementById('seriesScore');
+        const seriesLossesElement = document.getElementById('seriesLosses');
+
+
+        // Winning combinations for a 3x3 board
+        const winCombos = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+            [0, 4, 8], [2, 4, 6]             // Diagonals
+        ];
+
+        // --- Difficulty and Theme Management ---
+
+        /**
+         * Determines the AI difficulty based on the current level (40 levels per tier).
+         * @param {number} level - The player's current level.
+         * @returns {string} The difficulty ('Easy', 'Medium', 'Hard', 'Impossible', or 'Extreme').
+         */
+        function getDifficultyByLevel(level) {
+            if (level > 160) return 'Extreme'; // Levels 161-200
+            if (level > 120) return 'Impossible'; // Levels 121-160
+            if (level > 80) return 'Hard'; // Levels 81-120
+            if (level > 40) return 'Medium'; // Levels 41-80
+            return 'Easy'; // Levels 1-40
+        }
+
+        // Theme Color Palettes (5 Tiers)
+        const themePalettes = {
+            // EASY: Levels 1-40 (Rookie / Dark Space)
+            'Easy': { 
+                '--theme-bg-body': '#1a1a2e', '--theme-bg-board': '#232946', '--theme-bg-cell': '#3b4478', '--theme-bg-cell-hover': '#4c5691',
+                '--theme-color-title': '#e94560', '--theme-color-title-shadow': '#16213e', '--theme-color-x': '#f2a365', '--theme-color-o': '#e94560', 
+                '--theme-color-highlight': '#6574CD', '--theme-color-level': '#f2a365', '--theme-color-progress': '#e94560', '--theme-border-color': '#3b4478'
+            },
+            // MEDIUM: Levels 41-80 (Pro / Electric Grid)
+            'Medium': {
+                '--theme-bg-body': '#161d27', '--theme-bg-board': '#1d3544', '--theme-bg-cell': '#2a5369', '--theme-bg-cell-hover': '#3a6a84',
+                '--theme-color-title': '#00ffc8', '--theme-color-title-shadow': '#0f0f0f', '--theme-color-x': '#00ffc8', '--theme-color-o': '#00c8ff', 
+                '--theme-color-highlight': '#00c8ff', '--theme-color-level': '#00ffc8', '--theme-color-progress': '#00ffc8', '--theme-border-color': '#2a5369'
+            },
+            // HARD: Levels 81-120 (Master / Golden Age)
+            'Hard': {
+                '--theme-bg-body': '#111111', '--theme-bg-board': '#222222', '--theme-bg-cell': '#333333', '--theme-bg-cell-hover': '#444444',
+                '--theme-color-title': '#FFD700', '--theme-color-title-shadow': '#000000', '--theme-color-x': '#FFD700', '--theme-color-o': '#B8860B', 
+                '--theme-color-highlight': '#B8860B', '--theme-color-level': '#FFD700', '--theme-color-progress': '#B8860B', '--theme-border-color': '#333333'
+            },
+            // IMPOSSIBLE: Levels 121-160 (Elite / Inferno)
+            'Impossible': {
+                '--theme-bg-body': '#0c0202', '--theme-bg-board': '#3d0a0a', '--theme-bg-cell': '#5a0f0f', '--theme-bg-cell-hover': '#7a1919',
+                '--theme-color-title': '#FF4500', '--theme-color-title-shadow': '#000000', '--theme-color-x': '#ffffff', '--theme-color-o': '#FF4500', 
+                '--theme-color-highlight': '#990000', '--theme-color-level': '#ffffff', '--theme-color-progress': '#FF4500', '--theme-border-color': '#5a0f0f'
+            },
+            // EXTREME: Levels 161-200 (Champion / Hyperdrive)
+            'Extreme': {
+                '--theme-bg-body': '#3a0250', '--theme-bg-board': '#5d007e', '--theme-bg-cell': '#7e00a9', '--theme-bg-cell-hover': '#9f00cd',
+                '--theme-color-title': '#FFFF00', '--theme-color-title-shadow': '#000000', '--theme-color-x': '#FF00FF', '--theme-color-o': '#00FFFF', 
+                '--theme-color-highlight': '#FF00FF', '--theme-color-level': '#00FFFF', '--theme-color-progress': '#FF00FF', '--theme-border-color': '#7e00a9'
+            },
+        };
+
+        /**
+         * Maps the difficulty string to a theme palette.
+         */
+        function getThemeByDifficulty(difficulty) {
+            return themePalettes[difficulty];
+        }
+
+        /**
+         * Applies the theme based on the current level's associated difficulty.
+         */
+        function updateTheme(level) {
+            const difficulty = getDifficultyByLevel(level);
+            const palette = getThemeByDifficulty(difficulty);
+            
+            // Apply CSS variables to the root element
+            for (const [key, value] of Object.entries(palette)) {
+                rootElement.style.setProperty(key, value);
+            }
+            
+            // Update modal border color
+            document.querySelector('#modal > div').style.borderColor = palette['--theme-color-progress'];
+        }
+
+        // --- Core Game Functions ---
+
+        /**
+         * Initializes the game board and state.
+         */
+        function startGame() {
+            board = Array.from(Array(9).keys()); 
+            gameActive = true;
+            boardElement.innerHTML = '';
+            
+            // Set difficulty based on the current level
+            currentDifficulty = getDifficultyByLevel(currentLevel);
+
+            statusElement.textContent = `Level ${currentLevel}/${MAX_LEVEL} (${currentDifficulty}): Your turn (X).`;
+
+            for (let i = 0; i < 9; i++) { 
+                const cell = document.createElement('div');
+                cell.setAttribute('id', i);
+                cell.setAttribute('data-index', i);
+                cell.classList.add('cell');
+                cell.addEventListener('click', handleCellClick, false);
+                boardElement.appendChild(cell);
+            }
+            // Always hide modal and clear listeners on new game start
+            hideModal();
+            updateLevelDisplay();
+            updateSeriesDisplay();
+            updateTheme(currentLevel); // Apply theme on start
+        }
+
+        /**
+         * Updates the level display and saves to local storage.
+         */
+        function updateLevelDisplay() {
+            currentLevelDisplay.textContent = currentLevel;
+            localStorage.setItem('ttt_progression_level', currentLevel);
+            
+            // Update the restart button text dynamically based on the current level
+            if (currentLevel === 1) {
+                resetButton.textContent = "Restart Progression (Level 1)";
+            } else {
+                resetButton.textContent = `Restart Current Level (${currentLevel})`;
+            }
+        }
+
+        /**
+         * Updates the series score display and saves to local storage.
+         */
+        function updateSeriesDisplay() {
+            seriesScoreElement.textContent = winsThisLevel;
+            seriesLossesElement.textContent = lossesThisLevel;
+            localStorage.setItem('ttt_series_wins', winsThisLevel);
+            localStorage.setItem('ttt_series_losses', lossesThisLevel);
+        }
+
+        /**
+         * Resets the series score.
+         */
+        function resetSeries() {
+            winsThisLevel = 0;
+            lossesThisLevel = 0;
+            updateSeriesDisplay();
+        }
+
+        /**
+         * Hides the game over modal.
+         */
+        function hideModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /**
+         * Shows the game over modal with a message.
+         */
+        function showModal(title, message, color = 'var(--theme-color-level)') {
+            modalTitle.textContent = title;
+            modalTitle.style.color = color;
+            modalMessage.textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            gameActive = false;
+        }
+
+        /**
+         * Handles a click event on a board cell (Human turn).
+         */
+        function handleCellClick(event) {
+            if (!gameActive) return;
+
+            const index = parseInt(event.target.id);
+            const isAvailable = typeof board[index] === 'number';
+
+            if (isAvailable) {
+                turn(index, humanPlayer);
+                
+                if (gameActive) {
+                    statusElement.textContent = `Level ${currentLevel}/${MAX_LEVEL} (${currentDifficulty}): AI's turn (O)...`;
+                    setTimeout(() => {
+                        aiTurn();
+                    }, 500); 
+                }
+            }
+        }
+
+        /**
+         * Processes a player's move.
+         */
+        function turn(squareId, player) {
+            board[squareId] = player;
+            const cell = document.getElementById(squareId);
+            cell.textContent = player;
+            cell.setAttribute('data-value', player);
+            cell.style.cursor = 'default';
+
+            let gameWon = checkWin(board, player);
+            if (gameWon) {
+                gameOver(gameWon);
+            } else if (checkDraw()) {
+                gameOver({ player: 'Draw' });
+            }
+        }
+
+        /**
+         * The AI's turn function, selecting a move based on difficulty.
+         */
+        function aiTurn() {
+            const bestSpot = getAiMove(board, aiPlayer, currentDifficulty);
+            if (bestSpot !== null) {
+                turn(bestSpot, aiPlayer);
+                if (gameActive) {
+                    statusElement.textContent = `Level ${currentLevel}/${MAX_LEVEL} (${currentDifficulty}): Your turn (X).`;
+                }
+            }
+        }
+        
+        /**
+         * Calculates the AI's move based on the selected difficulty.
+         */
+        function getAiMove(currentBoard, player, difficulty) {
+            const availableSpots = currentBoard.filter(s => typeof s === 'number');
+            if (availableSpots.length === 0) return null;
+
+            // Function to check for win/block move for a given target player
+            const findWinningMove = (targetPlayer) => {
+                for (let i = 0; i < availableSpots.length; i++) {
+                    let move = availableSpots[i];
+                    let newBoard = [...currentBoard];
+                    newBoard[move] = targetPlayer;
+                    if (checkWin(newBoard, targetPlayer)) {
+                        return move;
+                    }
+                }
+                return null;
+            };
+
+            // --- Difficulty Logic ---
+
+            if (difficulty === 'Easy') {
+                // Easy: 10% chance to block/win, 90% random
+                if (Math.random() < 0.1) {
+                    const blockMove = findWinningMove(humanPlayer);
+                    if (blockMove !== null) return blockMove;
+
+                    const winMove = findWinningMove(player);
+                    if (winMove !== null) return winMove;
+                }
+                const randomIndex = Math.floor(Math.random() * availableSpots.length);
+                return availableSpots[randomIndex];
+            }
+
+            if (difficulty === 'Medium') {
+                // Medium: 1. Win, 2. Block, 3. Random.
+                const winMove = findWinningMove(player);
+                if (winMove !== null) return winMove;
+                
+                const blockMove = findWinningMove(humanPlayer);
+                if (blockMove !== null) return blockMove;
+
+                const randomIndex = Math.floor(Math.random() * availableSpots.length);
+                return availableSpots[randomIndex];
+            }
+
+            // Hard, Impossible, and Extreme all use the best heuristic strategy (perfect play).
+            if (['Hard', 'Impossible', 'Extreme'].includes(difficulty)) {
+                
+                // 1. Win
+                const winMove = findWinningMove(player);
+                if (winMove !== null) return winMove;
+                
+                // 2. Block
+                const blockMove = findWinningMove(humanPlayer);
+                if (blockMove !== null) return blockMove;
+
+                // 3. Take Center (Index 4)
+                if (currentBoard[4] === 4) return 4;
+
+                // 4. Take available Corners (0, 2, 6, 8)
+                const corners = [0, 2, 6, 8].filter(i => currentBoard[i] === i);
+                if (corners.length > 0) return corners[0];
+
+                // 5. Take any available Side (1, 3, 5, 7)
+                const sides = [1, 3, 5, 7].filter(i => currentBoard[i] === i);
+                if (sides.length > 0) return sides[0];
+
+                // Fallback to the first available spot
+                return availableSpots[0]; 
+            }
+            
+            return availableSpots[0];
+        }
+
+        /**
+         * Checks if the current board state results in a win for the given player.
+         */
+        function checkWin(board, player) {
+            let gameWon = null;
+            for (let combo of winCombos) {
+                if (combo.every(index => board[index] === player)) {
+                    gameWon = { index: combo, player: player };
+                    break;
+                }
+            }
+            return gameWon;
+        }
+
+        /**
+         * Checks if the game is a draw.
+         */
+        function checkDraw() {
+            return board.every(element => typeof element !== 'number');
+        }
+
+        /**
+         * Ends the game and handles series progression/stagnation.
+         */
+        function gameOver(gameResult) {
+            gameActive = false;
+            
+            // Remove event listeners from all cells
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.removeEventListener('click', handleCellClick, false);
+            });
+
+            let nextAction = startGame;
+            let seriesMessage = '';
+
+            if (gameResult.player === 'Draw') {
+                statusElement.textContent = "It's a Draw! Game restarts...";
+                showModal("Draw Game!", "No spaces left. The series score is unchanged.", '#cccccc');
+                nextAction = startGame; // Start the next game in the series
+            } else {
+                const winningPlayer = gameResult.player;
+                
+                // Highlight winning cells
+                for (let index of gameResult.index) {
+                    document.getElementById(index).style.backgroundColor = 'var(--theme-color-highlight)'; 
+                }
+
+                if (winningPlayer === humanPlayer) {
+                    // Human wins the individual game
+                    winsThisLevel++;
+
+                    if (winsThisLevel === WINS_NEEDED_FOR_SERIES) {
+                        // *** LEVEL UP ***
+                        if (currentLevel < MAX_LEVEL) {
+                            currentLevel++;
+                            resetSeries();
+                            
+                            const nextDifficulty = getDifficultyByLevel(currentLevel);
+                            
+                            if (nextDifficulty !== currentDifficulty) {
+                                 seriesMessage = `You won the series! Now at Level ${currentLevel}, entering ${nextDifficulty} mode!`;
+                                 showModal(`LEVEL UP! (Tier Change)`, seriesMessage, 'var(--theme-color-level)');
+                            } else {
+                                 seriesMessage = `You won the series! You have unlocked Level ${currentLevel}.`;
+                                 showModal(`LEVEL UP!`, seriesMessage, 'var(--theme-color-level)');
+                            }
+                        } else {
+                            // MAX LEVEL ACHIEVED
+                            statusElement.textContent = `MAX LEVEL ACHIEVED!`;
+                            seriesMessage = `You have mastered all ${MAX_LEVEL} Levels and defeated the Extreme AI!`;
+                            showModal("ULTIMATE CHAMPION!", seriesMessage, 'var(--theme-color-level)');
+                            nextAction = () => { currentLevel = 1; resetSeries(); startGame(); }; // Reset to level 1 if max level is hit
+                        }
+                        updateTheme(currentLevel); // Update theme immediately on level up
+                        
+                    } else {
+                        // Win game, continue series
+                        seriesMessage = `You lead the series ${winsThisLevel} to ${lossesThisLevel}. Click to start the next game.`;
+                        showModal("Game Won!", seriesMessage, 'var(--theme-color-level)');
+                        nextAction = startGame; // Start the next game in the current series
+                    }
+                    
+                } else { // AI wins the individual game (winningPlayer === aiPlayer)
+                    lossesThisLevel++;
+
+                    if (lossesThisLevel === WINS_NEEDED_FOR_SERIES) {
+                        // *** SERIES LOST ***
+                        seriesMessage = `The ${currentDifficulty} AI won the series ${lossesThisLevel} to ${winsThisLevel}. Try again to advance!`;
+                        showModal("SERIES LOST!", seriesMessage, 'var(--theme-color-o)');
+                        resetSeries(); // Reset series score, stay on current level
+                        nextAction = startGame; // Restart the current level (new series)
+                    } else {
+                        // Lose game, continue series
+                        seriesMessage = `The AI leads the series ${lossesThisLevel} to ${winsThisLevel}. Click to start the next game.`;
+                        showModal("Game Lost!", seriesMessage, 'var(--theme-color-o)');
+                        nextAction = startGame; // Start the next game in the current series
+                    }
+                }
+            }
+            
+            updateLevelDisplay();
+            updateSeriesDisplay();
+            
+            // Set the action for the modal button explicitly
+            closeModalButton.onclick = nextAction;
+            
+            // Set button text based on the outcome
+            if (winsThisLevel === WINS_NEEDED_FOR_SERIES && currentLevel <= MAX_LEVEL) {
+                closeModalButton.textContent = `Start Level ${currentLevel}`;
+            } else if (lossesThisLevel === WINS_NEEDED_FOR_SERIES) {
+                closeModalButton.textContent = `Restart Series (Level ${currentLevel})`;
+            } else if (gameResult.player === 'Draw') {
+                closeModalButton.textContent = "Start Next Game (Draw)";
+            } else {
+                closeModalButton.textContent = "Start Next Game in Series";
+            }
+
+            // Handle max level button text specifically
+            if (currentLevel > MAX_LEVEL) {
+                 closeModalButton.textContent = "Restart Progression (Level 1)";
+            }
+        }
+
+        // --- Event Listeners ---
+        // Clicking restart button resets to Level 1 and starts the game
+        resetButton.addEventListener('click', () => {
+            currentLevel = 1;
+            resetSeries();
+            startGame();
+        });
+        
+        // Initialize the game on load
+        window.onload = startGame;
+    </script>
+
+</body>
+</html>
